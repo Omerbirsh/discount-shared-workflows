@@ -1,1 +1,39 @@
+name: Shared CI
 
+on:
+  workflow_call:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout microservice
+        uses: actions/checkout@v6
+        with:
+          path: app
+
+      - name: Checkout shared repository
+        uses: actions/checkout@v6
+        with:
+          repository: Omerbirsh/discount-shared-workflows
+          path: shared
+
+      - name: Setup Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+          cache-dependency-path: app/pom.xml
+
+      - name: Build JAR
+        working-directory: app
+        run: mvn -B clean package
+
+      - name: Build Docker image
+        run: |
+          docker build \
+            -f shared/Dockerfile \
+            -t "ghcr.io/${GITHUB_REPOSITORY,,}:$GITHUB_SHA" \
+            app/target
